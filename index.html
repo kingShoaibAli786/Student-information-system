@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Student information system</title>
+<meta name="claude:search" content="A student information system for keeping student records. Add, search, edit and delete students with roll number, name, program, semester and GPA. A clean register-style table. Also a student management or records app.">
+<style>
+:root{--bg:#eef2f6;--card:#fff;--ink:#14263d;--mute:#53657c;--line:#c9d3df;--acc:#1f5f9e;--on:#fff;--bad:#a82c2c;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101a28;--card:#182538;--ink:#e6edf5;--mute:#9fb0c5;--line:#32445d;--acc:#7db8ef;--on:#0d1a2a;--bad:#ff9a9a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101a28;--card:#182538;--ink:#e6edf5;--mute:#9fb0c5;--line:#32445d;--acc:#7db8ef;--on:#0d1a2a;--bad:#ff9a9a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:60rem;margin:auto;padding:1.5rem 1rem}
+h1{margin:0 0 .25rem;font:700 2rem/1.2 Georgia,serif;border-bottom:3px double var(--line);padding-bottom:.5rem}
+p{color:var(--mute)}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.75rem;background:var(--card);padding:1rem;border:1px solid var(--line);border-radius:6px}
+label{font-size:.85rem;color:var(--mute)}
+input,button{font:inherit;padding:.5rem;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+label input{width:100%}
+button{cursor:pointer}
+.main{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.end{align-self:end}
+#q{width:100%;margin:1.25rem 0 .5rem}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:.6rem;border-bottom:1px solid var(--line);white-space:nowrap}
+#msg{color:var(--bad);min-height:1.5em;margin:.5rem 0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>Student information system</h1>
+<p id="count"></p>
+<form id="f">
+<label>Roll number<input id="roll" required></label>
+<label>Full name<input id="name" required></label>
+<label>Program<input id="program" required></label>
+<label>Semester<input id="sem" type="number" min="1" max="12" required></label>
+<label>GPA (0–4)<input id="gpa" type="number" min="0" max="4" step="0.01" required></label>
+<button class="main end" id="save">Add student</button>
+<button type="button" class="end" id="cancel" hidden>Cancel</button>
+</form>
+<div id="msg" role="status"></div>
+<input id="q" type="search" placeholder="Search by roll number, name or program" aria-label="Search students">
+<div class="wrap"><table><thead><tr><th>Roll no.</th><th>Name</th><th>Program</th><th>Semester</th><th>GPA</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),F=['roll','name','program','sem','gpa'],KEY='sis-students';
+let list=[],editing=null,pending=null;
+try{list=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){$('msg').textContent='This browser can’t save records. They will be lost when you close the page.'}}
+function btn(text,fn){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;return b}
+function render(){
+const q=$('q').value.toLowerCase(),body=$('rows');body.textContent='';
+const shown=list.filter(s=>(s.roll+' '+s.name+' '+s.program).toLowerCase().includes(q));
+for(const s of shown){
+const tr=body.insertRow();F.forEach(k=>tr.insertCell().textContent=s[k]);
+const c=tr.insertCell();
+c.append(btn('Edit',()=>{reset();editing=s;F.forEach(k=>$(k).value=s[k]);$('save').textContent='Save changes';$('cancel').hidden=false;$('roll').focus()}),' ',
+btn(pending===s?'Confirm delete':'Delete',()=>{if(pending!==s){pending=s;render();return}list=list.filter(x=>x!==s);if(editing===s)reset();pending=null;store();render()}));
+}
+if(!shown.length){const c=body.insertRow().insertCell();c.colSpan=6;c.textContent=list.length?'No students match your search.':'No students yet. Add the first one using the form above.'}
+$('count').textContent='Students on record: '+list.length;
+}
+function reset(){editing=null;$('f').reset();$('save').textContent='Add student';$('cancel').hidden=true;$('msg').textContent=''}
+$('f').onsubmit=e=>{
+e.preventDefault();
+const s={};F.forEach(k=>s[k]=$(k).value.trim());
+if(F.some(k=>!s[k])){$('msg').textContent='Fill in every field.';return}
+if(list.some(x=>x!==editing&&x.roll.toLowerCase()===s.roll.toLowerCase())){$('msg').textContent='That roll number already exists. Enter a different one.';return}
+if(editing)Object.assign(editing,s);else list.push(s);
+reset();store();render();
+};
+$('cancel').onclick=reset;
+$('q').oninput=render;
+render();
+</script>
+</body>
+</html>
